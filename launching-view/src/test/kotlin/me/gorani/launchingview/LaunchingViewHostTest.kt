@@ -114,7 +114,7 @@ class LaunchingViewHostTest {
     val ui: @Composable () -> Unit = { launchingView(service) }
     composeRule.setContent(ui)
     composeRule.waitUntil { service.fetchCount.get() == 1 }
-    composeRule.onNodeWithText("cancel").performClick()
+    composeRule.onNodeWithText("Later").performClick()
     composeRule.onNodeWithText("Optional update").assertDoesNotExist()
 
     rotate(ui)
@@ -132,7 +132,7 @@ class LaunchingViewHostTest {
     val ui: @Composable () -> Unit = { launchingView(service) }
     composeRule.setContent(ui)
     composeRule.waitUntil { service.fetchCount.get() == 1 }
-    composeRule.onNodeWithText("done").performClick()
+    composeRule.onNodeWithText("OK").performClick()
 
     rotate(ui)
 
@@ -206,7 +206,7 @@ class LaunchingViewHostTest {
     composeRule.activityRule.scenario.onActivity { activity -> activity.setContent(content = ui) }
     composeRule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
     composeRule.waitUntil { service.fetchCount.get() == 2 }
-    composeRule.onNodeWithText("cancel").performClick()
+    composeRule.onNodeWithText("Later").performClick()
     composeRule.onNodeWithText("Optional update").assertDoesNotExist()
 
     rotate(ui) // plain rotation afterwards

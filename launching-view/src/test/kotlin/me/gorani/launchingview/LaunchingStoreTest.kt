@@ -21,7 +21,7 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class LaunchingStoreTest {
-  private val reducer = LaunchingReducer(LaunchingAlertDefaultText(), "Sample App")
+  private val reducer = LaunchingReducer(LaunchingAlertDefaultText().resolve(testStrings), "Sample App")
 
   @Test
   fun `successful fetch applies the received status`() = runTest {
@@ -88,7 +88,7 @@ class LaunchingStoreTest {
     var defaultText = LaunchingAlertDefaultText(forceUpdate = LaunchingAlertDefaultText.ForceUpdate(done = "Update"))
     val forced = AppUpdateStatus.ForcedUpdateRequired(UpdateAlert("", "", URI("https://example.com/force")))
     val store = LaunchingStore(
-      reducer = LaunchingReducer({ defaultText }, { "Sample App" }),
+      reducer = LaunchingReducer({ defaultText.resolve(testStrings) }, { "Sample App" }),
       scope = this,
       service = { LaunchingServiceClient { forced } },
       openUri = {},

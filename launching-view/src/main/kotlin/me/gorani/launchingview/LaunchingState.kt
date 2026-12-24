@@ -37,11 +37,14 @@ internal data class LaunchingState(
   )
 
   internal data class BlockingAlert(
+    val kind: Kind,
     val title: String,
     val message: String,
     val buttonTitle: String,
     val linkUri: URI?,
-  )
+  ) {
+    internal enum class Kind { Update, Notice }
+  }
 }
 
 internal sealed interface LaunchingAction {

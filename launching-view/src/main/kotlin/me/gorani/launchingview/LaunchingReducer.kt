@@ -20,13 +20,13 @@ import me.gorani.launchingview.LaunchingAction.StatusReceived
  * live across default-text changes without resetting the launch policy it already fetched.
  */
 internal class LaunchingReducer(
-  private val defaultTextProvider: () -> LaunchingAlertDefaultText,
+  private val defaultTextProvider: () -> LaunchingText,
   private val appNameProvider: () -> String,
 ) {
-  constructor(defaultText: LaunchingAlertDefaultText, appName: String) :
+  constructor(defaultText: LaunchingText, appName: String) :
     this({ defaultText }, { appName })
 
-  private val defaultText: LaunchingAlertDefaultText
+  private val defaultText: LaunchingText
     get() = defaultTextProvider()
 
   private val appName: String
@@ -90,6 +90,7 @@ internal class LaunchingReducer(
         optionalUpdateAlert = null,
         noticeAlert = null,
         blockingAlert = LaunchingState.BlockingAlert(
+          kind = LaunchingState.BlockingAlert.Kind.Update,
           title = status.alert.title.ifEmpty { titleOrAppName(defaultText.forceUpdate.title) },
           message = status.alert.message.ifEmpty { defaultText.forceUpdate.message },
           buttonTitle = defaultText.forceUpdate.done,
@@ -119,6 +120,7 @@ internal class LaunchingReducer(
             optionalUpdateAlert = null,
             noticeAlert = null,
             blockingAlert = LaunchingState.BlockingAlert(
+              kind = LaunchingState.BlockingAlert.Kind.Notice,
               title = title,
               message = message,
               buttonTitle = defaultText.notice.done,
