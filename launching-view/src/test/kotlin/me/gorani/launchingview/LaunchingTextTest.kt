@@ -1,5 +1,7 @@
 package me.gorani.launchingview
 
+import android.content.res.Configuration
+import android.os.LocaleList
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -59,6 +61,12 @@ class LaunchingTextTest {
   }
 
   @Test
+  fun `the preferred language decides the text when several are set`() {
+    assertEquals("Update", updateTextFor("en-US,ko-KR"))
+    assertEquals("업데이트", updateTextFor("ko-KR,en-US"))
+  }
+
+  @Test
   fun `a blank override is kept instead of the bundled text`() {
     val text = LaunchingAlertDefaultText(
       forceUpdate = LaunchingAlertDefaultText.ForceUpdate(title = "", message = ""),
@@ -66,6 +74,12 @@ class LaunchingTextTest {
 
     assertEquals("", text.forceUpdate.title)
     assertEquals("", text.forceUpdate.message)
+  }
+
+  private fun updateTextFor(languageTags: String): String {
+    val configuration = Configuration(composeRule.activity.resources.configuration)
+    configuration.setLocales(LocaleList.forLanguageTags(languageTags))
+    return composeRule.activity.createConfigurationContext(configuration).getString(R.string.launching_view_update)
   }
 
   private fun show(status: AppUpdateStatus, defaultText: LaunchingAlertDefaultText = LaunchingAlertDefaultText()) {

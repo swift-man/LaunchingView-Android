@@ -188,12 +188,27 @@ class LaunchingReducerTest {
 
   @Test
   fun `optional update with empty remote text uses defaults`() {
+    val reducer = LaunchingReducer(
+      LaunchingAlertDefaultText(
+        optionalUpdate = LaunchingAlertDefaultText.OptionalUpdate(title = "New version", message = "Update now?"),
+      ).resolve(testStrings),
+      appName,
+    )
+    val status = AppUpdateStatus.OptionalUpdateRequired(UpdateAlert("", "", optionalUri))
+
+    val transition = reducer.reduce(LaunchingState(), StatusReceived(status))
+
+    assertEquals("New version", transition.state.optionalUpdateAlert?.title)
+    assertEquals("Update now?", transition.state.optionalUpdateAlert?.message)
+  }
+
+  @Test
+  fun `optional update with a blank default title uses the app name`() {
     val status = AppUpdateStatus.OptionalUpdateRequired(UpdateAlert("", "", optionalUri))
 
     val transition = reducer.reduce(LaunchingState(), StatusReceived(status))
 
     assertEquals(appName, transition.state.optionalUpdateAlert?.title)
-    assertEquals("", transition.state.optionalUpdateAlert?.message)
   }
 
   @Test

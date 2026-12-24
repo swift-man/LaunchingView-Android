@@ -6,7 +6,7 @@ package me.gorani.launchingview
  * A `null` value uses the Korean or English text bundled with the library, chosen by the current
  * locale like the iOS `LaunchingView`. A blank title shows the application label (the Android
  * counterpart of `Bundle.main.displayName` on iOS), which is also the bundled notice and
- * fetch-error title. A blank message shows no message.
+ * fetch-error title. An empty message shows no message.
  */
 public data class LaunchingAlertDefaultText(
   val forceUpdate: ForceUpdate = ForceUpdate(),
