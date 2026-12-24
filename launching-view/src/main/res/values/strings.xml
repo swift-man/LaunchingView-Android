@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="launching_view_force_title">Update required</string>
+  <string name="launching_view_force_message">Update to the latest version to continue.</string>
+  <string name="launching_view_update">Update</string>
+  <string name="launching_view_optional_title">A new version is available</string>
+  <string name="launching_view_optional_message">Would you like to update now?</string>
+  <string name="launching_view_later">Later</string>
+  <string name="launching_view_done">OK</string>
+</resources>

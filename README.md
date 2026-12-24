@@ -87,7 +87,9 @@ AsyncLaunchingView(
 
 ### 기본 문구 교체
 
-Remote Config 의 제목·메시지가 비어 있을 때 쓸 문구와 버튼 이름을 바꿀 수 있습니다. 런타임에 바꿔도 이미 조회한 정책은 유지되고 다음 조회부터 새 문구가 쓰입니다. 제목을 비워 두면 앱 이름(`applicationInfo.loadLabel`)이 쓰입니다.
+Remote Config 의 제목·메시지가 비어 있으면 라이브러리에 든 한국어·영어 문구를 기기 언어에 맞춰 씁니다. 한국어가 아니면 영어입니다. 공지와 조회 실패의 제목은 앱 이름(`applicationInfo.loadLabel`)입니다.
+
+앱에서 바꾸고 싶은 항목만 `LaunchingAlertDefaultText` 로 넘기면 나머지는 기본 문구가 유지됩니다. 제목에 빈 문자열을 넘기면 앱 이름이, 메시지에 빈 문자열을 넘기면 메시지 없이 표시됩니다. 런타임에 바꿔도 이미 조회한 정책은 유지되고 다음 조회부터 새 문구가 쓰입니다.
 
 ```kotlin
 LaunchingView(
@@ -95,9 +97,7 @@ LaunchingView(
   launchScreen = { LaunchScreen() },
   service = launchingService,
   defaultText = LaunchingAlertDefaultText(
-    forceUpdate = LaunchingAlertDefaultText.ForceUpdate(done = "업데이트"),
-    optionalUpdate = LaunchingAlertDefaultText.OptionalUpdate(cancel = "나중에", done = "업데이트"),
-    notice = LaunchingAlertDefaultText.Notice(done = "확인"),
+    forceUpdate = LaunchingAlertDefaultText.ForceUpdate(title = "필수 업데이트", done = "스토어 열기"),
     fetchError = LaunchingAlertDefaultText.FetchError(done = "다시 시도"),
   ),
 )
@@ -121,7 +121,7 @@ LaunchingView(
 1. `LaunchingView` 또는 `AsyncLaunchingView` 가 화면에 붙어 `ON_RESUME` 을 받으면 `LaunchingServiceClient.fetchAppUpdateStatus()` 를 호출합니다. 조회 중에 다시 요청되면 한 번만 더 조회합니다.
 2. `Valid` 이면 본 화면을 보여 줍니다. `isFinished` 가 `false` 이면 런치 화면을 유지합니다.
 3. `OptionalUpdateRequired` 이면 본 화면 위에 "나중에 / 업데이트" 다이얼로그를 띄웁니다. 업데이트를 누르면 `doneUri` 를 엽니다.
-4. `ForcedUpdateRequired` 이면 본 화면 대신 차단 화면을 보여 줍니다. 버튼 하나가 `doneUri` 를 열고, 뒤로가기로는 닫히지 않습니다.
+4. `ForcedUpdateRequired` 이면 본 화면 대신 차단 화면을 보여 줍니다. 버튼 하나가 `doneUri` 를 열고, 뒤로가기로는 닫히지 않습니다. 배경은 시스템 바 뒤까지 그리고 내용은 바에 가리지 않게 스크롤됩니다. `Scaffold` 안에 넣을 때는 `Modifier.padding(padding).consumeWindowInsets(padding)` 처럼 여백을 소비 처리해야 시스템 바 여백이 두 번 들어가지 않습니다.
 5. `Notice` 이면 `terminateOnDismiss` 가 `true` 일 때 차단 화면을, 아니면 본 화면 위에 공지 다이얼로그를 띄웁니다. 공지 다이얼로그를 닫을 때 `doneUri` 가 있으면 엽니다.
 6. 조회가 예외로 끝나면 에러 다이얼로그를 띄우고, 닫으면 다시 조회합니다.
 7. 앱이 백그라운드에서 돌아와 다시 `ON_RESUME` 을 받으면 최신 정책을 다시 확인합니다. 회전처럼 포그라운드의 Activity 만 재생성된 경우에는 마지막 정책과 열려 있던 다이얼로그를 복원하고 다시 조회하지 않습니다. 백그라운드에 있는 동안 생긴 구성 변경으로 복귀 시 재생성되거나 프로세스가 종료됐다 복원되면 다시 조회합니다.
@@ -135,14 +135,15 @@ LaunchingView(
 | `isFetching` 중 재요청 → `hasPendingFetch` | 동일 | 현재 조회가 끝난 뒤 한 번 더 조회 |
 | effect 취소 → `fetchAppUpdateStatusCancelled` | 코루틴 취소 → `FetchCancelled` | 알림 없이 정리. 서비스가 던진 `CancellationException` 은 코루틴이 살아 있으면 조회 실패로 처리 |
 | `.valid` | `Valid` | 본문 표시, 모든 알림 제거 |
-| `.forcedUpdateRequired` | `ForcedUpdateRequired` | `BlockingLaunchView`, 버튼 문구는 `forceUpdate.done` |
+| `.forcedUpdateRequired` | `ForcedUpdateRequired` | `BlockingLaunchView`(화살표 아이콘, 본문 가운데 정렬), 버튼 문구는 `forceUpdate.done` |
 | `.optionalUpdateRequired` | `OptionalUpdateRequired` | 본문 + 취소/업데이트 `AlertDialog`, 업데이트는 상태가 아직 optional 일 때만 링크 열기 |
-| `.notice(isAppTerminated: true)` | `Notice(terminateOnDismiss = true)` | `BlockingLaunchView`, 버튼 문구는 `notice.done` |
+| `.notice(isAppTerminated: true)` | `Notice(terminateOnDismiss = true)` | `BlockingLaunchView`(느낌표 아이콘, 본문 왼쪽 정렬), 버튼 문구는 `notice.done` |
 | `.notice(isAppTerminated: false)` | `Notice(terminateOnDismiss = false)` | 본문 + 공지 다이얼로그, 닫을 때 `doneUri` 열기 |
 | `showFetchErrorAlert` | `FetchFailed` | 대기 중 재요청이 있으면 알림 없이 재조회, 없으면 다른 다이얼로그를 지우고 에러 다이얼로그 |
 | `appUpdateFetchErrorAlert(.dismiss)` → 재조회 | `FetchErrorDismissed` → `FetchRequested` | 동일 |
 | `blockingAlertButtonTapped` | `BlockingButtonTapped` | 링크가 있을 때만 열기 |
-| `Bundle.main.displayName` 기본 제목 | `applicationInfo.loadLabel` | `LaunchingAlertDefaultText` 의 제목을 비워 두면 적용 |
+| `Localizable.strings`(ko·en) 기본 문구 | `res/values`, `res/values-ko` | `LaunchingAlertDefaultText` 의 값이 `null` 이면 적용 |
+| `Bundle.main.displayName` 기본 제목 | `applicationInfo.loadLabel` | 공지·조회 실패의 기본 제목이며, 다른 제목도 빈 문자열을 넘기면 적용 |
 | 에러 alert 의 시스템 "OK" 버튼 | `LaunchingAlertDefaultText.FetchError.done` | Android 에는 시스템 기본 버튼이 없어 문구를 노출 |
 | `@Dependency(\.openURL)` | `onOpenUri: (Uri) -> Unit` | 기본값은 `ACTION_VIEW` 인텐트 |
 | `isFinished: Binding<Bool>` | `isFinished: Boolean` | Compose 상태를 그대로 넘김 |

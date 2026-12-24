@@ -21,7 +21,7 @@ import org.junit.Test
 
 class LaunchingReducerTest {
   private val appName = "Sample App"
-  private val reducer = LaunchingReducer(LaunchingAlertDefaultText(), appName)
+  private val reducer = LaunchingReducer(LaunchingAlertDefaultText().resolve(testStrings), appName)
 
   private val forceUri = URI("https://example.com/force")
   private val optionalUri = URI("https://example.com/optional")
@@ -116,6 +116,7 @@ class LaunchingReducerTest {
         appUpdateStatus = forced,
         displayContentView = false,
         blockingAlert = LaunchingState.BlockingAlert(
+          kind = LaunchingState.BlockingAlert.Kind.Update,
           title = "Force update",
           message = "Please update now",
           buttonTitle = "update",
@@ -131,7 +132,7 @@ class LaunchingReducerTest {
     val reducer = LaunchingReducer(
       LaunchingAlertDefaultText(
         forceUpdate = LaunchingAlertDefaultText.ForceUpdate(message = "Default message", done = "Go"),
-      ),
+      ).resolve(testStrings),
       appName,
     )
     val status = AppUpdateStatus.ForcedUpdateRequired(UpdateAlert("", "", forceUri))
@@ -139,7 +140,7 @@ class LaunchingReducerTest {
     val transition = reducer.reduce(LaunchingState(), StatusReceived(status))
 
     assertEquals(
-      LaunchingState.BlockingAlert(appName, "Default message", "Go", forceUri),
+      LaunchingState.BlockingAlert(LaunchingState.BlockingAlert.Kind.Update, appName, "Default message", "Go", forceUri),
       transition.state.blockingAlert,
     )
   }
@@ -149,7 +150,7 @@ class LaunchingReducerTest {
     val reducer = LaunchingReducer(
       LaunchingAlertDefaultText(
         forceUpdate = LaunchingAlertDefaultText.ForceUpdate(title = "Update required"),
-      ),
+      ).resolve(testStrings),
       appName,
     )
     val status = AppUpdateStatus.ForcedUpdateRequired(UpdateAlert("", "", forceUri))
@@ -187,12 +188,27 @@ class LaunchingReducerTest {
 
   @Test
   fun `optional update with empty remote text uses defaults`() {
+    val reducer = LaunchingReducer(
+      LaunchingAlertDefaultText(
+        optionalUpdate = LaunchingAlertDefaultText.OptionalUpdate(title = "New version", message = "Update now?"),
+      ).resolve(testStrings),
+      appName,
+    )
+    val status = AppUpdateStatus.OptionalUpdateRequired(UpdateAlert("", "", optionalUri))
+
+    val transition = reducer.reduce(LaunchingState(), StatusReceived(status))
+
+    assertEquals("New version", transition.state.optionalUpdateAlert?.title)
+    assertEquals("Update now?", transition.state.optionalUpdateAlert?.message)
+  }
+
+  @Test
+  fun `optional update with a blank default title uses the app name`() {
     val status = AppUpdateStatus.OptionalUpdateRequired(UpdateAlert("", "", optionalUri))
 
     val transition = reducer.reduce(LaunchingState(), StatusReceived(status))
 
     assertEquals(appName, transition.state.optionalUpdateAlert?.title)
-    assertEquals("", transition.state.optionalUpdateAlert?.message)
   }
 
   @Test
@@ -230,7 +246,13 @@ class LaunchingReducerTest {
       LaunchingState(
         appUpdateStatus = terminatingNotice,
         displayContentView = false,
-        blockingAlert = LaunchingState.BlockingAlert("Notice", "Please read", "done", noticeUri),
+        blockingAlert = LaunchingState.BlockingAlert(
+          kind = LaunchingState.BlockingAlert.Kind.Notice,
+          title = "Notice",
+          message = "Please read",
+          buttonTitle = "done",
+          linkUri = noticeUri,
+        ),
       ),
       transition.state,
     )
@@ -241,7 +263,7 @@ class LaunchingReducerTest {
     val reducer = LaunchingReducer(
       LaunchingAlertDefaultText(
         notice = LaunchingAlertDefaultText.Notice(title = "Maintenance", message = "Back soon", done = "OK"),
-      ),
+      ).resolve(testStrings),
       appName,
     )
     val status = AppUpdateStatus.Notice(NoticeAlert("", "", terminateOnDismiss = false, doneUri = null))
@@ -316,7 +338,7 @@ class LaunchingReducerTest {
   @Test
   fun `custom fetch error text is used`() {
     val reducer = LaunchingReducer(
-      LaunchingAlertDefaultText(fetchError = LaunchingAlertDefaultText.FetchError("Oops", "Retry")),
+      LaunchingAlertDefaultText(fetchError = LaunchingAlertDefaultText.FetchError("Oops", "Retry")).resolve(testStrings),
       appName,
     )
 
@@ -511,7 +533,8 @@ class LaunchingReducerTest {
 
   // MARK: Fixtures
 
-  private fun blockingAlert() = LaunchingState.BlockingAlert("Blocked", "Message", "update", forceUri)
+  private fun blockingAlert() =
+    LaunchingState.BlockingAlert(LaunchingState.BlockingAlert.Kind.Update, "Blocked", "Message", "update", forceUri)
 
   private fun optionalAlert() = LaunchingState.OptionalUpdateAlert("Optional", "Message", "cancel", "update", optionalUri)
 

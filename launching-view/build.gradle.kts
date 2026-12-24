@@ -14,6 +14,7 @@ val libraryVersion = providers.fileContents(rootProject.layout.projectDirectory.
 android {
   namespace = "me.gorani.launchingview"
   compileSdk = 36
+  resourcePrefix = "launching_view_"
 
   defaultConfig {
     minSdk = 23

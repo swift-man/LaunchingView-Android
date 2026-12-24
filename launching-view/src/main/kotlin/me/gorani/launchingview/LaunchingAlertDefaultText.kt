@@ -3,8 +3,10 @@ package me.gorani.launchingview
 /**
  * Fallback alert text used when the Remote Config title or message is empty.
  *
- * Blank titles resolve to the application label (the Android counterpart of
- * `Bundle.main.displayName` on iOS) at display time.
+ * A `null` value uses the Korean or English text bundled with the library, chosen by the current
+ * locale like the iOS `LaunchingView`. A blank title shows the application label (the Android
+ * counterpart of `Bundle.main.displayName` on iOS), which is also the bundled notice and
+ * fetch-error title. An empty message shows no message.
  */
 public data class LaunchingAlertDefaultText(
   val forceUpdate: ForceUpdate = ForceUpdate(),
@@ -14,17 +16,17 @@ public data class LaunchingAlertDefaultText(
 ) {
   /** Text for the blocking forced-update screen. */
   public data class ForceUpdate(
-    val title: String = "",
-    val message: String = "",
-    val done: String = "update",
+    val title: String? = null,
+    val message: String? = null,
+    val done: String? = null,
   )
 
   /** Text for the optional-update dialog shown above the content. */
   public data class OptionalUpdate(
-    val title: String = "",
-    val message: String = "",
-    val cancel: String = "cancel",
-    val done: String = "update",
+    val title: String? = null,
+    val message: String? = null,
+    val cancel: String? = null,
+    val done: String? = null,
   )
 
   /**
@@ -33,9 +35,9 @@ public data class LaunchingAlertDefaultText(
    * Both have a single button, so unlike iOS there is no `cancel` text.
    */
   public data class Notice(
-    val title: String = "",
-    val message: String = "",
-    val done: String = "done",
+    val title: String? = null,
+    val message: String? = null,
+    val done: String? = null,
   )
 
   /**
@@ -44,7 +46,7 @@ public data class LaunchingAlertDefaultText(
    * iOS shows the system alert button here; Android has no system default, so the button text is configurable.
    */
   public data class FetchError(
-    val title: String = "",
-    val done: String = "done",
+    val title: String? = null,
+    val done: String? = null,
   )
 }

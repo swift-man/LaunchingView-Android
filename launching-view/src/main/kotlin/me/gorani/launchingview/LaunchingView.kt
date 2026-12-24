@@ -56,6 +56,7 @@ public fun LaunchingView(
     val blockingAlert = state.blockingAlert
     when {
       blockingAlert != null -> BlockingLaunchView(
+        kind = blockingAlert.kind,
         title = blockingAlert.title,
         message = blockingAlert.message,
         buttonTitle = blockingAlert.buttonTitle,
@@ -94,6 +95,7 @@ public fun AsyncLaunchingView(
     val blockingAlert = state.blockingAlert
     if (blockingAlert != null) {
       BlockingLaunchView(
+        kind = blockingAlert.kind,
         title = blockingAlert.title,
         message = blockingAlert.message,
         buttonTitle = blockingAlert.buttonTitle,
@@ -117,7 +119,7 @@ private fun LaunchingHost(
   val appName by rememberUpdatedState(remember(context) { context.applicationLabel() })
   val scope = rememberCoroutineScope()
   val currentService by rememberUpdatedState(service)
-  val currentDefaultText by rememberUpdatedState(defaultText)
+  val currentText by rememberUpdatedState(defaultText.resolve(launchingStrings()))
   val currentOnOpenUri by rememberUpdatedState(onOpenUri)
   // The screen the user was looking at survives Activity re-creation (see LaunchingSnapshot). The
   // store writes the snapshot synchronously on every transition, so saved instance state is never
@@ -129,7 +131,7 @@ private fun LaunchingHost(
   val resumeGate = remember { ResumeGate.forRestore(restored) }
   // Created once: changing defaultText or service must not reset an already fetched launch policy.
   val store = remember {
-    val reducer = LaunchingReducer({ currentDefaultText }, { appName })
+    val reducer = LaunchingReducer({ currentText }, { appName })
     LaunchingStore(
       reducer = reducer,
       scope = scope,

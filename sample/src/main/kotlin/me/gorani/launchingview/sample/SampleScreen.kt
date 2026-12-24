@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -64,7 +65,7 @@ fun SampleScreen(
       )
     },
   ) { padding ->
-    Box(modifier = Modifier.padding(padding)) {
+    Box(modifier = Modifier.padding(padding).consumeWindowInsets(padding)) {
       // Re-keying restarts the gate so a new scenario is fetched from the launch screen.
       key(uiState.scenario) {
         LaunchingView(
