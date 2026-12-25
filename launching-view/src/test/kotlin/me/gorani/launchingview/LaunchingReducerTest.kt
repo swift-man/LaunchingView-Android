@@ -493,6 +493,7 @@ class LaunchingReducerTest {
 
     val transition = reducer.reduce(before, NoticeDismissed)
 
+    assertFalse(transition.state.isNoticeDismissed)
     assertTrue(transition.effects.isEmpty())
   }
 
@@ -504,6 +505,7 @@ class LaunchingReducerTest {
       val transition = reducer.reduce(before, NoticeDismissed)
 
       assertNull(transition.state.noticeAlert)
+      assertFalse("status=$status", transition.state.isNoticeDismissed)
       assertTrue("status=$status", transition.effects.isEmpty())
     }
   }
