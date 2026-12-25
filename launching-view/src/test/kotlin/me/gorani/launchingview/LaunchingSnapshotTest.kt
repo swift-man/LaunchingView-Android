@@ -47,6 +47,14 @@ class LaunchingSnapshotTest {
   }
 
   @Test
+  fun `snapshot records that the optional update was dismissed`() {
+    val dismissed = LaunchingState(appUpdateStatus = optional, isOptionalUpdateDismissed = true)
+
+    assertTrue(LaunchingSnapshot.of(dismissed, changingConfigurations = false).optionalUpdateDismissed)
+    assertFalse(LaunchingSnapshot.of(LaunchingState(appUpdateStatus = optional), false).optionalUpdateDismissed)
+  }
+
+  @Test
   fun `a running queued or failed fetch needs a refetch after restore`() {
     assertTrue(LaunchingSnapshot.of(LaunchingState(isFetching = true), false).refetchNeeded)
     assertTrue(LaunchingSnapshot.of(LaunchingState(isFetching = true, hasPendingFetch = true), false).refetchNeeded)
@@ -66,6 +74,7 @@ class LaunchingSnapshotTest {
       LaunchingSnapshot(status = AppUpdateStatus.Valid, changingConfigurations = true),
       LaunchingSnapshot(status = optional, optionalDialogVisible = true, refetchNeeded = true),
       LaunchingSnapshot(noticeDismissed = true),
+      LaunchingSnapshot(status = optional, optionalUpdateDismissed = true),
       LaunchingSnapshot.of(LaunchingState(appUpdateStatus = optional, noticeAlert = noticeAlert), changingConfigurations = false),
     )
 

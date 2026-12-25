@@ -10,7 +10,8 @@ import me.gorani.launchingservice.AppUpdateStatus
  * - [status], [optionalDialogVisible] and [noticeDialogVisible] rebuild the screen the user was
  *   looking at: a blocked user never sees the content, a valid user never sees the launch screen
  *   again, and a dialog the user had not dismissed stays while a dismissed one stays dismissed.
- * - [noticeDismissed] keeps the fetch after the restore from showing a dismissed notice again.
+ * - [noticeDismissed] and [optionalUpdateDismissed] keep the fetch after the restore from showing a
+ *   dialog the user dismissed again.
  * - [refetchNeeded] records a fetch that was in flight, queued, or had failed when the state was
  *   saved. Re-creation cancels that fetch, so the restored host must fetch again.
  * - [changingConfigurations] is `Activity.isChangingConfigurations` captured at `ON_PAUSE`, the
@@ -26,21 +27,30 @@ internal data class LaunchingSnapshot(
   val optionalDialogVisible: Boolean = false,
   val noticeDialogVisible: Boolean = false,
   val noticeDismissed: Boolean = false,
+  val optionalUpdateDismissed: Boolean = false,
   val refetchNeeded: Boolean = false,
   val changingConfigurations: Boolean = false,
 ) {
   fun toSavedValues(): List<Any> =
     status.toSavedValues() +
-      listOf(optionalDialogVisible, noticeDialogVisible, noticeDismissed, refetchNeeded, changingConfigurations)
+      listOf(
+        optionalDialogVisible,
+        noticeDialogVisible,
+        noticeDismissed,
+        optionalUpdateDismissed,
+        refetchNeeded,
+        changingConfigurations,
+      )
 
   companion object {
-    private const val FLAG_COUNT = 5
+    private const val FLAG_COUNT = 6
 
     fun of(state: LaunchingState, changingConfigurations: Boolean): LaunchingSnapshot = LaunchingSnapshot(
       status = state.appUpdateStatus,
       optionalDialogVisible = state.optionalUpdateAlert != null,
       noticeDialogVisible = state.noticeAlert != null,
       noticeDismissed = state.isNoticeDismissed,
+      optionalUpdateDismissed = state.isOptionalUpdateDismissed,
       refetchNeeded = state.isFetching || state.hasPendingFetch || state.fetchErrorAlert != null,
       changingConfigurations = changingConfigurations,
     )
@@ -54,8 +64,9 @@ internal data class LaunchingSnapshot(
         optionalDialogVisible = flags[0],
         noticeDialogVisible = flags[1],
         noticeDismissed = flags[2],
-        refetchNeeded = flags[3],
-        changingConfigurations = flags[4],
+        optionalUpdateDismissed = flags[3],
+        refetchNeeded = flags[4],
+        changingConfigurations = flags[5],
       )
     }
   }

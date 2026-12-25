@@ -120,7 +120,7 @@ LaunchingView(
 
 1. `LaunchingView` 또는 `AsyncLaunchingView` 가 화면에 붙어 `ON_RESUME` 을 받으면 `LaunchingServiceClient.fetchAppUpdateStatus()` 를 호출합니다. 조회 중에 다시 요청되면 한 번만 더 조회합니다.
 2. `Valid` 이면 본 화면을 보여 줍니다. `isFinished` 가 `false` 이면 런치 화면을 유지합니다.
-3. `OptionalUpdateRequired` 이면 본 화면 위에 "나중에 / 업데이트" 다이얼로그를 띄웁니다. 업데이트를 누르면 `doneUri` 를 엽니다.
+3. `OptionalUpdateRequired` 이면 본 화면 위에 "나중에 / 업데이트" 다이얼로그를 띄웁니다. 업데이트를 누르면 `doneUri` 를 엽니다. 한 번 닫은 다이얼로그는 5번의 공지와 같은 조건으로 다시 띄웁니다.
 4. `ForcedUpdateRequired` 이면 본 화면 대신 차단 화면을 보여 줍니다. 버튼 하나가 `doneUri` 를 열고, 뒤로가기로는 닫히지 않습니다. 배경은 시스템 바 뒤까지 그리고 내용은 바에 가리지 않게 스크롤됩니다. `Scaffold` 안에 넣을 때는 `Modifier.padding(padding).consumeWindowInsets(padding)` 처럼 여백을 소비 처리해야 시스템 바 여백이 두 번 들어가지 않습니다.
 5. `Notice` 이면 `terminateOnDismiss` 가 `true` 일 때 차단 화면을, 아니면 본 화면 위에 공지 다이얼로그를 띄웁니다. 공지 다이얼로그를 닫을 때 `doneUri` 가 있으면 엽니다. 한 번 닫은 공지는 서버가 같은 공지를 이어서 주는 동안 다시 띄우지 않습니다. 내용이 바뀌거나, 다른 정책을 거쳐 다시 공지가 오거나, 앱을 새로 켜면 다시 띄웁니다.
 6. 조회가 예외로 끝나면 에러 다이얼로그를 띄우고, 닫으면 다시 조회합니다.
@@ -147,7 +147,7 @@ LaunchingView(
 | 에러 alert 의 시스템 "OK" 버튼 | `LaunchingAlertDefaultText.FetchError.done` | Android 에는 시스템 기본 버튼이 없어 문구를 노출 |
 | `@Dependency(\.openURL)` | `onOpenUri: (Uri) -> Unit` | 기본값은 `ACTION_VIEW` 인텐트 |
 | `isFinished: Binding<Bool>` | `isFinished: Boolean` | Compose 상태를 그대로 넘김 |
-| SwiftUI `@State` (구성 변경 없음) | `rememberSaveable` 로 마지막 정책·열린 다이얼로그·공지를 닫았는지·재조회 필요 여부 복원 | 차단 화면과 본문은 항상 복원되고, 닫지 않은 다이얼로그는 유지되며 닫은 다이얼로그는 다시 뜨지 않음. 재생성이 진행 중이던 조회를 취소했거나 오류 다이얼로그가 떠 있었으면 복원 직후 재조회. 저장은 `onSaveInstanceState` 시점이므로 그 뒤에 도착한 정책은 다음 포그라운드 복귀 때 교정됨 |
+| SwiftUI `@State` (구성 변경 없음) | `rememberSaveable` 로 마지막 정책·열린 다이얼로그·공지와 선택 업데이트를 닫았는지·재조회 필요 여부 복원 | 차단 화면과 본문은 항상 복원되고, 닫지 않은 다이얼로그는 유지되며 닫은 다이얼로그는 다시 뜨지 않음. 재생성이 진행 중이던 조회를 취소했거나 오류 다이얼로그가 떠 있었으면 복원 직후 재조회. 저장은 `onSaveInstanceState` 시점이므로 그 뒤에 도착한 정책은 다음 포그라운드 복귀 때 교정됨 |
 | `LaunchingAlertDefaultText.Notice.cancel` | 없음 | 공지 다이얼로그와 차단 화면 모두 버튼이 하나뿐이라 노출하지 않음 |
 
 Remote Config 키와 판정 규칙은 [LaunchingService Android README](https://github.com/swift-man/LaunchingService-Android#remote-config) 를 참고하세요.

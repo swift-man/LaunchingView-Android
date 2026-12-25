@@ -145,6 +145,7 @@ private fun LaunchingHost(
             optionalDialogVisible = restored.optionalDialogVisible,
             noticeDialogVisible = restored.noticeDialogVisible,
             noticeDismissed = restored.noticeDismissed,
+            optionalUpdateDismissed = restored.optionalUpdateDismissed,
           )
         }
         ?: LaunchingState(),
