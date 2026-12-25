@@ -2,6 +2,7 @@ package me.gorani.launchingview
 
 import java.net.URI
 import me.gorani.launchingservice.AppUpdateStatus
+import me.gorani.launchingservice.NoticeAlert
 import me.gorani.launchingservice.UpdateAlert
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -36,6 +37,16 @@ class LaunchingSnapshotTest {
   }
 
   @Test
+  fun `snapshot records that the notice was dismissed`() {
+    val status = AppUpdateStatus.Notice(NoticeAlert("Notice", "Read", terminateOnDismiss = false, doneUri = null))
+    val open = LaunchingState(appUpdateStatus = status, noticeAlert = noticeAlert)
+    val dismissed = LaunchingState(appUpdateStatus = status, isNoticeDismissed = true)
+
+    assertFalse(LaunchingSnapshot.of(open, changingConfigurations = false).noticeDismissed)
+    assertTrue(LaunchingSnapshot.of(dismissed, changingConfigurations = false).noticeDismissed)
+  }
+
+  @Test
   fun `a running queued or failed fetch needs a refetch after restore`() {
     assertTrue(LaunchingSnapshot.of(LaunchingState(isFetching = true), false).refetchNeeded)
     assertTrue(LaunchingSnapshot.of(LaunchingState(isFetching = true, hasPendingFetch = true), false).refetchNeeded)
@@ -54,6 +65,7 @@ class LaunchingSnapshotTest {
       LaunchingSnapshot(),
       LaunchingSnapshot(status = AppUpdateStatus.Valid, changingConfigurations = true),
       LaunchingSnapshot(status = optional, optionalDialogVisible = true, refetchNeeded = true),
+      LaunchingSnapshot(noticeDismissed = true),
       LaunchingSnapshot.of(LaunchingState(appUpdateStatus = optional, noticeAlert = noticeAlert), changingConfigurations = false),
     )
 
@@ -67,6 +79,7 @@ class LaunchingSnapshotTest {
   fun `values saved by a different version restore nothing`() {
     assertNull(LaunchingSnapshot.fromSavedValues(emptyList()))
     assertNull(LaunchingSnapshot.fromSavedValues(listOf("valid")))
-    assertNull(LaunchingSnapshot.fromSavedValues(listOf("valid", "", "", "", false, true, true, true, "x")))
+    assertNull(LaunchingSnapshot.fromSavedValues(listOf("valid", "", "", "", false, true, true, true, true))) // 0.1.0
+    assertNull(LaunchingSnapshot.fromSavedValues(listOf("valid", "", "", "", false, true, true, true, true, "x")))
   }
 }

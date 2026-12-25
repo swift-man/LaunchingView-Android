@@ -14,6 +14,8 @@ internal data class LaunchingState(
   val fetchErrorAlert: FetchErrorAlert? = null,
   val optionalUpdateAlert: OptionalUpdateAlert? = null,
   val noticeAlert: NoticeDialogAlert? = null,
+  /** The user dismissed the notice in [appUpdateStatus]; it stays closed while that policy lasts. */
+  val isNoticeDismissed: Boolean = false,
   val blockingAlert: BlockingAlert? = null,
 ) {
   internal data class FetchErrorAlert(

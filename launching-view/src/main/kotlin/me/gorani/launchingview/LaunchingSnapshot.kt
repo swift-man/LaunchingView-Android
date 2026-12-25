@@ -10,6 +10,7 @@ import me.gorani.launchingservice.AppUpdateStatus
  * - [status], [optionalDialogVisible] and [noticeDialogVisible] rebuild the screen the user was
  *   looking at: a blocked user never sees the content, a valid user never sees the launch screen
  *   again, and a dialog the user had not dismissed stays while a dismissed one stays dismissed.
+ * - [noticeDismissed] keeps the fetch after the restore from showing a dismissed notice again.
  * - [refetchNeeded] records a fetch that was in flight, queued, or had failed when the state was
  *   saved. Re-creation cancels that fetch, so the restored host must fetch again.
  * - [changingConfigurations] is `Activity.isChangingConfigurations` captured at `ON_PAUSE`, the
@@ -24,19 +25,22 @@ internal data class LaunchingSnapshot(
   val status: AppUpdateStatus? = null,
   val optionalDialogVisible: Boolean = false,
   val noticeDialogVisible: Boolean = false,
+  val noticeDismissed: Boolean = false,
   val refetchNeeded: Boolean = false,
   val changingConfigurations: Boolean = false,
 ) {
   fun toSavedValues(): List<Any> =
-    status.toSavedValues() + listOf(optionalDialogVisible, noticeDialogVisible, refetchNeeded, changingConfigurations)
+    status.toSavedValues() +
+      listOf(optionalDialogVisible, noticeDialogVisible, noticeDismissed, refetchNeeded, changingConfigurations)
 
   companion object {
-    private const val FLAG_COUNT = 4
+    private const val FLAG_COUNT = 5
 
     fun of(state: LaunchingState, changingConfigurations: Boolean): LaunchingSnapshot = LaunchingSnapshot(
       status = state.appUpdateStatus,
       optionalDialogVisible = state.optionalUpdateAlert != null,
       noticeDialogVisible = state.noticeAlert != null,
+      noticeDismissed = state.isNoticeDismissed,
       refetchNeeded = state.isFetching || state.hasPendingFetch || state.fetchErrorAlert != null,
       changingConfigurations = changingConfigurations,
     )
@@ -49,8 +53,9 @@ internal data class LaunchingSnapshot(
         status = restoreAppUpdateStatus(values.subList(0, SAVED_STATUS_SIZE)),
         optionalDialogVisible = flags[0],
         noticeDialogVisible = flags[1],
-        refetchNeeded = flags[2],
-        changingConfigurations = flags[3],
+        noticeDismissed = flags[2],
+        refetchNeeded = flags[3],
+        changingConfigurations = flags[4],
       )
     }
   }

@@ -50,12 +50,19 @@ internal class LaunchingReducer(
    * The blocking screen and content visibility always come back. The optional-update and notice
    * dialogs come back only when they were still visible when the state was saved, so a dialog the
    * user had dismissed stays dismissed and one they had not stays open, as it does on iOS.
+   * [noticeDismissed] keeps a dismissed notice closed on the fetches after the restore as well.
    */
-  fun restore(status: AppUpdateStatus, optionalDialogVisible: Boolean, noticeDialogVisible: Boolean): LaunchingState {
+  fun restore(
+    status: AppUpdateStatus,
+    optionalDialogVisible: Boolean,
+    noticeDialogVisible: Boolean,
+    noticeDismissed: Boolean,
+  ): LaunchingState {
     val state = apply(LaunchingState(), status)
     return state.copy(
       optionalUpdateAlert = state.optionalUpdateAlert.takeIf { optionalDialogVisible },
       noticeAlert = state.noticeAlert.takeIf { noticeDialogVisible },
+      isNoticeDismissed = noticeDismissed,
     )
   }
 
@@ -76,7 +83,10 @@ internal class LaunchingReducer(
   }
 
   private fun apply(state: LaunchingState, status: AppUpdateStatus): LaunchingState {
-    val base = state.copy(appUpdateStatus = status, fetchErrorAlert = null)
+    // The notice's only button opens its link. Showing the same notice again on the way back from
+    // that link would send the user out on every return and never let them reach the content.
+    val isNoticeDismissed = state.isNoticeDismissed && state.appUpdateStatus == status
+    val base = state.copy(appUpdateStatus = status, isNoticeDismissed = isNoticeDismissed, fetchErrorAlert = null)
     return when (status) {
       AppUpdateStatus.Valid -> base.copy(
         displayContentView = true,
@@ -136,7 +146,7 @@ internal class LaunchingReducer(
               title = title,
               message = message,
               done = defaultText.notice.done,
-            ),
+            ).takeUnless { isNoticeDismissed },
           )
         }
       }
@@ -174,7 +184,7 @@ internal class LaunchingReducer(
     val next = state.copy(noticeAlert = null)
     val status = state.appUpdateStatus as? AppUpdateStatus.Notice ?: return LaunchingTransition(next)
     if (status.alert.terminateOnDismiss) return LaunchingTransition(next)
-    return LaunchingTransition(next, openUri(status.alert.doneUri))
+    return LaunchingTransition(next.copy(isNoticeDismissed = true), openUri(status.alert.doneUri))
   }
 
   private fun fetchAgainIfNeeded(state: LaunchingState, hasPendingFetch: Boolean): LaunchingTransition =
