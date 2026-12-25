@@ -403,6 +403,7 @@ class LaunchingReducerTest {
 
       assertNull(transition.state.optionalUpdateAlert)
       assertTrue("status=$status", transition.effects.isEmpty())
+      assertFalse("status=$status", transition.state.isOptionalUpdateDismissed)
     }
   }
 
@@ -593,7 +594,13 @@ class LaunchingReducerTest {
   @Test
   fun `restore keeps an optional update dialog the user had not dismissed`() {
     val state =
-      reducer.restore(optional, optionalDialogVisible = true, noticeDialogVisible = false, noticeDismissed = false, optionalUpdateDismissed = false)
+      reducer.restore(
+        optional,
+        optionalDialogVisible = true,
+        noticeDialogVisible = false,
+        noticeDismissed = false,
+        optionalUpdateDismissed = false,
+      )
 
     assertEquals(
       reducer.reduce(LaunchingState(), StatusReceived(optional)).state,
@@ -604,15 +611,30 @@ class LaunchingReducerTest {
   @Test
   fun `restore does not reshow a dismissed optional update dialog`() {
     val state =
-      reducer.restore(optional, optionalDialogVisible = false, noticeDialogVisible = false, noticeDismissed = false, optionalUpdateDismissed = false)
+      reducer.restore(
+        optional,
+        optionalDialogVisible = false,
+        noticeDialogVisible = false,
+        noticeDismissed = false,
+        optionalUpdateDismissed = true,
+      )
 
-    assertEquals(LaunchingState(appUpdateStatus = optional, displayContentView = true), state)
+    assertEquals(
+      LaunchingState(appUpdateStatus = optional, displayContentView = true, isOptionalUpdateDismissed = true),
+      state,
+    )
   }
 
   @Test
   fun `restore keeps a notice dialog the user had not dismissed`() {
     val state =
-      reducer.restore(notice, optionalDialogVisible = false, noticeDialogVisible = true, noticeDismissed = false, optionalUpdateDismissed = false)
+      reducer.restore(
+        notice,
+        optionalDialogVisible = false,
+        noticeDialogVisible = true,
+        noticeDismissed = false,
+        optionalUpdateDismissed = false,
+      )
 
     assertEquals(
       reducer.reduce(LaunchingState(), StatusReceived(notice)).state,
@@ -623,7 +645,13 @@ class LaunchingReducerTest {
   @Test
   fun `restore does not reshow a dismissed notice dialog`() {
     val state =
-      reducer.restore(notice, optionalDialogVisible = false, noticeDialogVisible = false, noticeDismissed = true, optionalUpdateDismissed = false)
+      reducer.restore(
+        notice,
+        optionalDialogVisible = false,
+        noticeDialogVisible = false,
+        noticeDismissed = true,
+        optionalUpdateDismissed = false,
+      )
 
     assertEquals(LaunchingState(appUpdateStatus = notice, displayContentView = true, isNoticeDismissed = true), state)
   }
@@ -632,7 +660,13 @@ class LaunchingReducerTest {
   fun `restore brings back the blocking screen for forced update and terminating notice`() {
     listOf(forced, terminatingNotice).forEach { status ->
       val state =
-        reducer.restore(status, optionalDialogVisible = true, noticeDialogVisible = true, noticeDismissed = false, optionalUpdateDismissed = false)
+        reducer.restore(
+          status,
+          optionalDialogVisible = true,
+          noticeDialogVisible = true,
+          noticeDismissed = false,
+          optionalUpdateDismissed = false,
+        )
 
       assertEquals("status=$status", reducer.reduce(LaunchingState(), StatusReceived(status)).state, state)
       assertFalse("status=$status", state.displayContentView)

@@ -28,6 +28,7 @@ import me.gorani.launchingservice.LaunchingServiceClient
  *   death restores the policy and fetches again.
  * - `Valid` shows [content] once [isFinished] is also true; otherwise [launchScreen] stays.
  * - `OptionalUpdateRequired` shows [content] under a cancel/update dialog.
+ *   Once closed it stays closed while the policy keeps returning the same update.
  * - `ForcedUpdateRequired` and terminating `Notice` replace everything with the blocking launch screen.
  * - A non-terminating `Notice` shows [content] under a notice dialog whose button opens `doneUri`.
  *   Once dismissed it stays closed while the policy keeps returning the same notice.

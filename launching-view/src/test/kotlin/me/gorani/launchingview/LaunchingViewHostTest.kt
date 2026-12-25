@@ -183,6 +183,23 @@ class LaunchingViewHostTest {
   }
 
   @Test
+  fun `a postponed optional update stays closed when the activity is re-created on return`() {
+    val service = CountingService { optional }
+    val restorationTester = StateRestorationTester(composeRule)
+    restorationTester.setContent { launchingView(service) }
+    composeRule.waitUntil { service.fetchCount.get() == 1 }
+    composeRule.onNodeWithText("Later").performClick()
+
+    composeRule.activityRule.scenario.moveToState(Lifecycle.State.CREATED) // the user leaves
+    restorationTester.emulateSavedInstanceStateRestore() // the process was reclaimed meanwhile
+    composeRule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED) // the user returns
+    composeRule.waitUntil { service.fetchCount.get() == 2 }
+
+    composeRule.onNodeWithText("Optional update").assertDoesNotExist()
+    composeRule.onNodeWithText("content").assertIsDisplayed()
+  }
+
+  @Test
   fun `a foreground return that re-creates the activity fetches and applies the new policy`() {
     var status: AppUpdateStatus = AppUpdateStatus.Valid
     val service = CountingService { status }
