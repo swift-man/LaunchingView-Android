@@ -89,6 +89,9 @@ class LaunchingSnapshotTest {
     assertNull(LaunchingSnapshot.fromSavedValues(emptyList()))
     assertNull(LaunchingSnapshot.fromSavedValues(listOf("valid")))
     assertNull(LaunchingSnapshot.fromSavedValues(listOf("valid", "", "", "", false, true, true, true, true))) // 0.1.0
-    assertNull(LaunchingSnapshot.fromSavedValues(listOf("valid", "", "", "", false, true, true, true, true, "x")))
+    // The right number of values, but a flag that is not a Boolean.
+    assertNull(
+      LaunchingSnapshot.fromSavedValues(listOf("valid", "", "", "", false, true, true, true, true, true, "x")),
+    )
   }
 }
