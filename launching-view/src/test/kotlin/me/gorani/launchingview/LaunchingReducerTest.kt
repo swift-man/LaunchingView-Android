@@ -15,6 +15,7 @@ import me.gorani.launchingview.LaunchingAction.OptionalUpdateDoneTapped
 import me.gorani.launchingview.LaunchingAction.StatusReceived
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -379,7 +380,7 @@ class LaunchingReducerTest {
 
     val transition = reducer.reduce(before, OptionalUpdateCancelled)
 
-    assertEquals(before.copy(optionalUpdateAlert = null), transition.state)
+    assertEquals(before.copy(optionalUpdateAlert = null, isOptionalUpdateDismissed = true), transition.state)
     assertTrue(transition.effects.isEmpty())
   }
 
@@ -389,7 +390,7 @@ class LaunchingReducerTest {
 
     val transition = reducer.reduce(before, OptionalUpdateDoneTapped(optionalUri))
 
-    assertEquals(before.copy(optionalUpdateAlert = null), transition.state)
+    assertEquals(before.copy(optionalUpdateAlert = null, isOptionalUpdateDismissed = true), transition.state)
     assertEquals(listOf(LaunchingEffect.OpenUri(optionalUri)), transition.effects)
   }
 
@@ -402,6 +403,7 @@ class LaunchingReducerTest {
 
       assertNull(transition.state.optionalUpdateAlert)
       assertTrue("status=$status", transition.effects.isEmpty())
+      assertFalse("status=$status", transition.state.isOptionalUpdateDismissed)
     }
   }
 
@@ -414,6 +416,65 @@ class LaunchingReducerTest {
     assertTrue(transition.effects.isEmpty())
   }
 
+  @Test
+  fun `a postponed optional update stays closed while the policy returns the same update`() {
+    val shown = reducer.reduce(LaunchingState(), StatusReceived(optional)).state
+    val postponed = reducer.reduce(shown, OptionalUpdateCancelled).state
+
+    val transition = reducer.reduce(postponed, StatusReceived(optional))
+
+    assertTrue(postponed.isOptionalUpdateDismissed)
+    assertNull(transition.state.optionalUpdateAlert)
+    assertEquals(postponed, transition.state)
+  }
+
+  @Test
+  fun `an optional update stays closed after the user went to the store`() {
+    val shown = reducer.reduce(LaunchingState(), StatusReceived(optional)).state
+    val opened = reducer.reduce(shown, OptionalUpdateDoneTapped(optionalUri)).state
+
+    val transition = reducer.reduce(opened, StatusReceived(optional))
+
+    assertNull(transition.state.optionalUpdateAlert)
+  }
+
+  @Test
+  fun `an optional update the user has not closed stays open when it is fetched again`() {
+    val shown = reducer.reduce(LaunchingState(), StatusReceived(optional)).state
+
+    val transition = reducer.reduce(shown, StatusReceived(optional))
+
+    assertEquals(shown, transition.state)
+    assertNotNull(transition.state.optionalUpdateAlert)
+  }
+
+  @Test
+  fun `a postponed optional update is shown again after another status or a changed update`() {
+    val shown = reducer.reduce(LaunchingState(), StatusReceived(optional)).state
+    val postponed = reducer.reduce(shown, OptionalUpdateCancelled).state
+    val changed = AppUpdateStatus.OptionalUpdateRequired(optional.alert.copy(message = "Newer"))
+
+    val afterValid = reducer.reduce(postponed, StatusReceived(AppUpdateStatus.Valid)).state
+    assertNotNull(reducer.reduce(afterValid, StatusReceived(optional)).state.optionalUpdateAlert)
+
+    val afterChange = reducer.reduce(postponed, StatusReceived(changed)).state
+    assertEquals("Newer", afterChange.optionalUpdateAlert?.message)
+    assertFalse(afterChange.isOptionalUpdateDismissed)
+  }
+
+  @Test
+  fun `restore keeps a postponed optional update closed on the next fetch`() {
+    val state = reducer.restore(
+      optional,
+      optionalDialogVisible = false,
+      noticeDialogVisible = false,
+      noticeDismissed = false,
+      optionalUpdateDismissed = true,
+    )
+
+    assertNull(reducer.reduce(state, StatusReceived(optional)).state.optionalUpdateAlert)
+  }
+
   // MARK: noticeAlert(.dismiss)
 
   @Test
@@ -422,8 +483,57 @@ class LaunchingReducerTest {
 
     val transition = reducer.reduce(before, NoticeDismissed)
 
-    assertEquals(before.copy(noticeAlert = null), transition.state)
+    assertEquals(before.copy(noticeAlert = null, isNoticeDismissed = true), transition.state)
     assertEquals(listOf(LaunchingEffect.OpenUri(noticeUri)), transition.effects)
+  }
+
+  @Test
+  fun `a notice the user has not dismissed stays open when it is fetched again`() {
+    val shown = reducer.reduce(LaunchingState(), StatusReceived(notice)).state
+
+    val transition = reducer.reduce(shown, StatusReceived(notice))
+
+    assertNotNull(transition.state.noticeAlert)
+    assertEquals(shown, transition.state)
+  }
+
+  @Test
+  fun `a dismissed notice stays closed while the policy returns the same notice`() {
+    val dismissed = dismissedNotice()
+
+    val transition = reducer.reduce(dismissed, StatusReceived(notice))
+
+    assertNull(transition.state.noticeAlert)
+    assertEquals(dismissed, transition.state)
+  }
+
+  @Test
+  fun `a failed fetch does not bring back a dismissed notice`() {
+    val failed = reducer.reduce(dismissedNotice(), FetchFailed("Network failed")).state
+    val refetching = reducer.reduce(failed, FetchErrorDismissed).state
+
+    val transition = reducer.reduce(refetching, StatusReceived(notice))
+
+    assertNull(transition.state.noticeAlert)
+  }
+
+  @Test
+  fun `a changed notice is shown after the previous one was dismissed`() {
+    val changed = AppUpdateStatus.Notice(notice.alert.copy(message = "Extended by an hour"))
+
+    val transition = reducer.reduce(dismissedNotice(), StatusReceived(changed))
+
+    assertEquals("Extended by an hour", transition.state.noticeAlert?.message)
+    assertFalse(transition.state.isNoticeDismissed)
+  }
+
+  @Test
+  fun `a dismissed notice is shown again when it returns after another policy`() {
+    val ended = reducer.reduce(dismissedNotice(), StatusReceived(AppUpdateStatus.Valid)).state
+
+    val transition = reducer.reduce(ended, StatusReceived(notice))
+
+    assertEquals("Please read", transition.state.noticeAlert?.message)
   }
 
   @Test
@@ -443,6 +553,7 @@ class LaunchingReducerTest {
 
     val transition = reducer.reduce(before, NoticeDismissed)
 
+    assertFalse(transition.state.isNoticeDismissed)
     assertTrue(transition.effects.isEmpty())
   }
 
@@ -454,6 +565,7 @@ class LaunchingReducerTest {
       val transition = reducer.reduce(before, NoticeDismissed)
 
       assertNull(transition.state.noticeAlert)
+      assertFalse("status=$status", transition.state.isNoticeDismissed)
       assertTrue("status=$status", transition.effects.isEmpty())
     }
   }
@@ -481,7 +593,14 @@ class LaunchingReducerTest {
 
   @Test
   fun `restore keeps an optional update dialog the user had not dismissed`() {
-    val state = reducer.restore(optional, optionalDialogVisible = true, noticeDialogVisible = false)
+    val state =
+      reducer.restore(
+        optional,
+        optionalDialogVisible = true,
+        noticeDialogVisible = false,
+        noticeDismissed = false,
+        optionalUpdateDismissed = false,
+      )
 
     assertEquals(
       reducer.reduce(LaunchingState(), StatusReceived(optional)).state,
@@ -491,14 +610,31 @@ class LaunchingReducerTest {
 
   @Test
   fun `restore does not reshow a dismissed optional update dialog`() {
-    val state = reducer.restore(optional, optionalDialogVisible = false, noticeDialogVisible = false)
+    val state =
+      reducer.restore(
+        optional,
+        optionalDialogVisible = false,
+        noticeDialogVisible = false,
+        noticeDismissed = false,
+        optionalUpdateDismissed = true,
+      )
 
-    assertEquals(LaunchingState(appUpdateStatus = optional, displayContentView = true), state)
+    assertEquals(
+      LaunchingState(appUpdateStatus = optional, displayContentView = true, isOptionalUpdateDismissed = true),
+      state,
+    )
   }
 
   @Test
   fun `restore keeps a notice dialog the user had not dismissed`() {
-    val state = reducer.restore(notice, optionalDialogVisible = false, noticeDialogVisible = true)
+    val state =
+      reducer.restore(
+        notice,
+        optionalDialogVisible = false,
+        noticeDialogVisible = true,
+        noticeDismissed = false,
+        optionalUpdateDismissed = false,
+      )
 
     assertEquals(
       reducer.reduce(LaunchingState(), StatusReceived(notice)).state,
@@ -508,15 +644,29 @@ class LaunchingReducerTest {
 
   @Test
   fun `restore does not reshow a dismissed notice dialog`() {
-    val state = reducer.restore(notice, optionalDialogVisible = false, noticeDialogVisible = false)
+    val state =
+      reducer.restore(
+        notice,
+        optionalDialogVisible = false,
+        noticeDialogVisible = false,
+        noticeDismissed = true,
+        optionalUpdateDismissed = false,
+      )
 
-    assertEquals(LaunchingState(appUpdateStatus = notice, displayContentView = true), state)
+    assertEquals(LaunchingState(appUpdateStatus = notice, displayContentView = true, isNoticeDismissed = true), state)
   }
 
   @Test
   fun `restore brings back the blocking screen for forced update and terminating notice`() {
     listOf(forced, terminatingNotice).forEach { status ->
-      val state = reducer.restore(status, optionalDialogVisible = true, noticeDialogVisible = true)
+      val state =
+        reducer.restore(
+          status,
+          optionalDialogVisible = true,
+          noticeDialogVisible = true,
+          noticeDismissed = false,
+          optionalUpdateDismissed = false,
+        )
 
       assertEquals("status=$status", reducer.reduce(LaunchingState(), StatusReceived(status)).state, state)
       assertFalse("status=$status", state.displayContentView)
@@ -527,7 +677,13 @@ class LaunchingReducerTest {
   fun `restore of a valid status shows content`() {
     assertEquals(
       LaunchingState(appUpdateStatus = AppUpdateStatus.Valid, displayContentView = true),
-      reducer.restore(AppUpdateStatus.Valid, optionalDialogVisible = true, noticeDialogVisible = true),
+      reducer.restore(
+        AppUpdateStatus.Valid,
+        optionalDialogVisible = true,
+        noticeDialogVisible = true,
+        noticeDismissed = false,
+        optionalUpdateDismissed = false,
+      ),
     )
   }
 
@@ -539,6 +695,11 @@ class LaunchingReducerTest {
   private fun optionalAlert() = LaunchingState.OptionalUpdateAlert("Optional", "Message", "cancel", "update", optionalUri)
 
   private fun noticeAlert() = LaunchingState.NoticeDialogAlert("Notice", "Message", "done")
+
+  private fun dismissedNotice(): LaunchingState {
+    val shown = reducer.reduce(LaunchingState(), StatusReceived(notice)).state
+    return reducer.reduce(shown, NoticeDismissed).state
+  }
 
   private fun errorAlert() = LaunchingState.FetchErrorAlert(appName, "Network failed", "done")
 }

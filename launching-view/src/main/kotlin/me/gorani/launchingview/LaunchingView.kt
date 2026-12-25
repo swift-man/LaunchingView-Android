@@ -28,8 +28,10 @@ import me.gorani.launchingservice.LaunchingServiceClient
  *   death restores the policy and fetches again.
  * - `Valid` shows [content] once [isFinished] is also true; otherwise [launchScreen] stays.
  * - `OptionalUpdateRequired` shows [content] under a cancel/update dialog.
+ *   Once closed it stays closed while the policy keeps returning the same update.
  * - `ForcedUpdateRequired` and terminating `Notice` replace everything with the blocking launch screen.
  * - A non-terminating `Notice` shows [content] under a notice dialog whose button opens `doneUri`.
+ *   Once dismissed it stays closed while the policy keeps returning the same notice.
  * - A thrown fetch shows an error dialog; dismissing it fetches again.
  *
  * @param content The app content shown when the policy allows it.
@@ -138,7 +140,15 @@ private fun LaunchingHost(
       service = { currentService },
       openUri = { uri -> currentOnOpenUri(Uri.parse(uri.toString())) },
       initialState = restored.status
-        ?.let { reducer.restore(it, restored.optionalDialogVisible, restored.noticeDialogVisible) }
+        ?.let {
+          reducer.restore(
+            status = it,
+            optionalDialogVisible = restored.optionalDialogVisible,
+            noticeDialogVisible = restored.noticeDialogVisible,
+            noticeDismissed = restored.noticeDismissed,
+            optionalUpdateDismissed = restored.optionalUpdateDismissed,
+          )
+        }
         ?: LaunchingState(),
       onStateChanged = { newState ->
         snapshotState.value = LaunchingSnapshot.of(newState, snapshotState.value.changingConfigurations)

@@ -51,6 +51,7 @@ class LaunchingViewHostTest {
   private val notice = AppUpdateStatus.Notice(
     NoticeAlert("Notice", "Please read", terminateOnDismiss = false, doneUri = null),
   )
+  private val linkedNotice = AppUpdateStatus.Notice(notice.alert.copy(doneUri = URI("https://example.com/notice")))
 
   @Test
   fun `first display fetches once and shows content for a valid policy`() {
@@ -140,6 +141,62 @@ class LaunchingViewHostTest {
     composeRule.onNodeWithText("Notice").assertDoesNotExist()
     composeRule.waitForIdle()
     assertEquals(1, service.fetchCount.get())
+  }
+
+  @Test
+  fun `returning from the notice link leaves the app usable`() {
+    val service = CountingService { linkedNotice }
+    val opened = mutableListOf<String>()
+    composeRule.setContent {
+      AsyncLaunchingView(content = { Text("content") }, service = service, onOpenUri = { opened += it.toString() })
+    }
+    composeRule.waitUntil { service.fetchCount.get() == 1 }
+    composeRule.onNodeWithText("OK").performClick()
+    assertEquals(listOf("https://example.com/notice"), opened)
+
+    composeRule.activityRule.scenario.moveToState(Lifecycle.State.CREATED) // the browser covers the app
+    composeRule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED) // the user returns
+    composeRule.waitUntil { service.fetchCount.get() == 2 }
+
+    // The only button opens the link again, so showing the notice here would lock the user out.
+    composeRule.onNodeWithText("Notice").assertDoesNotExist()
+    composeRule.onNodeWithText("content").assertIsDisplayed()
+  }
+
+  @Test
+  fun `a dismissed notice stays closed when the activity is re-created while its link is open`() {
+    val service = CountingService { linkedNotice }
+    val restorationTester = StateRestorationTester(composeRule)
+    restorationTester.setContent {
+      AsyncLaunchingView(content = { Text("content") }, service = service, onOpenUri = {})
+    }
+    composeRule.waitUntil { service.fetchCount.get() == 1 }
+    composeRule.onNodeWithText("OK").performClick()
+
+    composeRule.activityRule.scenario.moveToState(Lifecycle.State.CREATED) // the browser covers the app
+    restorationTester.emulateSavedInstanceStateRestore() // the process was reclaimed meanwhile
+    composeRule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED) // the user returns
+    composeRule.waitUntil { service.fetchCount.get() == 2 }
+
+    composeRule.onNodeWithText("Notice").assertDoesNotExist()
+    composeRule.onNodeWithText("content").assertIsDisplayed()
+  }
+
+  @Test
+  fun `a postponed optional update stays closed when the activity is re-created on return`() {
+    val service = CountingService { optional }
+    val restorationTester = StateRestorationTester(composeRule)
+    restorationTester.setContent { launchingView(service) }
+    composeRule.waitUntil { service.fetchCount.get() == 1 }
+    composeRule.onNodeWithText("Later").performClick()
+
+    composeRule.activityRule.scenario.moveToState(Lifecycle.State.CREATED) // the user leaves
+    restorationTester.emulateSavedInstanceStateRestore() // the process was reclaimed meanwhile
+    composeRule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED) // the user returns
+    composeRule.waitUntil { service.fetchCount.get() == 2 }
+
+    composeRule.onNodeWithText("Optional update").assertDoesNotExist()
+    composeRule.onNodeWithText("content").assertIsDisplayed()
   }
 
   @Test

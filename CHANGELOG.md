@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-25
+
+### Fixed
+
+- A dismissed notice stays closed while the policy keeps returning the same notice. It used to come back on every foreground return, so a notice with a link, whose only button leaves the app, kept users out of the app until the notice ended.
+- A postponed optional update stays closed while the policy keeps returning the same update, instead of interrupting the user on every foreground return.
+
 ## [0.1.0] - 2026-12-25
 
 ### Fixed
