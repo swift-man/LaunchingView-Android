@@ -19,7 +19,7 @@
 
 ```kotlin
 dependencies {
-  implementation("me.gorani:launching-view:0.1.0")
+  implementation("me.gorani:launching-view:0.1.1")
 }
 ```
 
@@ -196,7 +196,7 @@ The release tag must equal `v$(cat VERSION.txt)`. The workflow checks that all f
 The workflow also accepts `workflow_dispatch`, so a failed publication can be retried without creating a new release. A manual run publishes only when the resolved tag equals `v$(cat VERSION.txt)`; the tag comes from the optional `tag` input, or, when that is empty, from the ref the run was started on. Starting the run on a branch therefore fails the version check and publishes nothing. After registering the secrets, republish a tag from `main` with:
 
 ```bash
-gh workflow run release.yml -f tag=v0.1.0
+gh workflow run release.yml -f tag=v0.1.1
 ```
 
 ## License
